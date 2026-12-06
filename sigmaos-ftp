@@ -53,7 +53,7 @@ cmd_status() {
 }
 
 cmd_svc() {
-    local op="$1" b="${2:-}"
+    local op="${1:-}" b="${2:-}"
     [[ -n "$b" ]] || { echo "Usage: $PROG $op BACKEND" >&2; return 1; }
     $SUDO "$SYSTEMCTL" "$op" "$b" && echo "$op: $b"
 }
@@ -84,7 +84,7 @@ cmd_config() {
 case "${1:-}" in
     backends) cmd_backends ;;
     status)   cmd_status ;;
-    start|stop|restart) shift; cmd_svc "$1" "$2" ;;
+    start|stop|restart) op="$1"; shift; cmd_svc "$op" "${1:-}" ;;
     users)    cmd_users ;;
     config)   shift; cmd_config "$@" ;;
     -h|--help|help) usage; exit 0 ;;
