@@ -1,0 +1,93 @@
+#!/usr/bin/env bash
+# sigmaos-ftp — FTP server manager for SigmaOS.
+# Detect/configure proftpd, vsftpd, or pure-ftpd.
+# Inspired by `systemctl status proftpd`, FileZilla Server, and vsftpd.conf.
+#
+# Commands:
+#   sigmaos-ftp backends            Detected FTP servers
+#   sigmaos-ftp status              Service status for all backends
+#   sigmaos-ftp start|stop|restart BACKEND
+#   sigmaos-ftp users               Local users with login shells (candidate FTP users)
+#   sigmaos-ftp config BACKEND      Show main config file path + key settings
+#   -h, --help                      Show this help
+#
+# Requires sudo for service control. Exit code: 0 ok, 1 usage, 2 systemctl.
+
+set -u
+PROG="sigmaos-ftp"
+SYSTEMCTL="${SIGMAOS_SYSTEMCTL:-systemctl}"
+SUDO="${SIGMAOS_SUDO:-sudo}"
+BACKENDS="proftpd vsftpd pure-ftpd"
+
+usage() {
+    cat <<EOF
+Usage: $PROG <command> [args]
+
+  backends            Detected FTP server packages/services
+  status              Status of all backends
+  start|stop|restart BACKEND
+  users               Shell users eligible for FTP login
+  config BACKEND      Show config path + key directives
+  -h, --help          Show this help
+EOF
+}
+
+detected() {
+    local out=""
+    for b in $BACKENDS; do
+        systemctl list-unit-files 2>/dev/null | grep -q "^$b" && out="$out $b"
+    done
+    echo "${out# }"
+}
+
+cmd_backends() {
+    local d; d=$(detected)
+    [[ -n "$d" ]] && echo "$d" || echo "(none detected)"
+}
+
+cmd_status() {
+    local b
+    for b in $(detected); do
+        printf '%-12s %s\n' "$b" "$($SYSTEMCTL is-active "$b" 2>/dev/null)"
+    done
+}
+
+cmd_svc() {
+    local op="$1" b="${2:-}"
+    [[ -n "$b" ]] || { echo "Usage: $PROG $op BACKEND" >&2; return 1; }
+    $SUDO "$SYSTEMCTL" "$op" "$b" && echo "$op: $b"
+}
+
+cmd_users() {
+    getent passwd | awk -F: '$7 ~ /(bash|zsh|fish|sh)$/ {print $1}' | head -20
+}
+
+cmd_config() {
+    local b="${1:-}"
+    [[ -n "$b" ]] || { echo "Usage: $PROG config BACKEND" >&2; return 1; }
+    local f=""
+    case "$b" in
+        proftpd)    f=/etc/proftpd/proftpd.conf ;;
+        vsftpd)     f=/etc/vsftpd/vsftpd.conf ;;
+        pure-ftpd)  f=/etc/pure-ftpd/conf/ ;;
+        *) echo "unknown backend: $b" >&2; return 1 ;;
+    esac
+    if [[ -d "$f" ]]; then
+        echo "config dir: $f"; ls "$f" | head -15
+    elif [[ -f "$f" ]]; then
+        echo "config: $f"; grep -vE '^\s*#|^\s*$' "$f" | head -20
+    else
+        echo "$PROG: no config at $f"
+    fi
+}
+
+case "${1:-}" in
+    backends) cmd_backends ;;
+    status)   cmd_status ;;
+    start|stop|restart) shift; cmd_svc "$1" "$2" ;;
+    users)    cmd_users ;;
+    config)   shift; cmd_config "$@" ;;
+    -h|--help|help) usage; exit 0 ;;
+    "")       usage >&2; exit 1 ;;
+    *) echo "$PROG: unknown command: $1" >&2; usage >&2; exit 1 ;;
+esac
