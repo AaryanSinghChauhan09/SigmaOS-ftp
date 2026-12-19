@@ -1,6 +1,6 @@
 ---
 name: sigmaos-ftp-maintenance
-description: Maintain SigmaOS-ftp (sigmaos): FTP server manager for proftpd/vsftpd/pure-ftpd
+description: "Maintain SigmaOS-ftp (sigmaos): FTP server manager for proftpd/vsftpd/pure-ftpd"
 ---
 
 # SigmaOS-ftp Maintenance & Parity Skill
