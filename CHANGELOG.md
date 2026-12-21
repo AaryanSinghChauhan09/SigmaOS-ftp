@@ -1,12 +1,12 @@
 # Changelog
 
-All notable changes to `SigmaOS-ftp` are documented in this file.
+## Unreleased
 
-The format is based on Keep a Changelog, and this project adheres to
-Semantic Versioning for its component contract.
+### Fixed
 
-## [Unreleased]
+- guard unset positional params under set -u (2026-12-06, `5a84c75`)
 
-### Added
+### Changed
 
-- Initial SigmaOS component implementation: FTP server manager for proftpd/vsftpd/pure-ftpd
+- tools-sigmaos.sh: replace stub with working interconnect tool (2026-12-08, `05f8615`)
+- Initial component: SigmaOS-ftp (2026-12-06, `5139f58`)
